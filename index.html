@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rick Modz - Panel</title>
+    <style>
+        body { background: #0f0f13; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
+        .box { background: #1a1a24; padding: 20px; border-radius: 10px; border: 1px solid #ff3232; max-width: 600px; margin: 20px auto; }
+        input, button, textarea { width: 90%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none; font-family: monospace; }
+        button { background: #ff3232; color: white; font-weight: bold; cursor: pointer; width: 100%; }
+        button:hover { background: #d02020; }
+        textarea { height: 150px; resize: vertical; background: #000; color: #00ff00; }
+        h2 { color: #ff3232; }
+    </style>
+</head>
+<body>
+
+    <h1>Rick Modz Panel</h1>
+
+    <div class="box">
+        <h2>Generador de Keys</h2>
+        <input type="password" id="adminPass" placeholder="Contraseña Admin">
+        <input type="number" id="days" placeholder="Días de duración" value="1">
+        <button onclick="generarKey()">Generar Key</button>
+        <p id="resultKey" style="color: #00ff00; font-weight: bold;"></p>
+    </div>
+
+    <div class="box">
+        <h2>Ofuscador de Lua</h2>
+        <textarea id="luaCode" placeholder="Pega tu código Lua aquí..."></textarea>
+        <button onclick="ofuscarLua()">Ofuscar Código</button>
+        <textarea id="luaResult" readonly placeholder="Código ofuscado..."></textarea>
+    </div>
+
+    <script>
+        async function generarKey() {
+            const pass = document.getElementById('adminPass').value;
+            const days = document.getElementById('days').value;
+            const res = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: pass, days: days })
+            });
+            const data = await res.json();
+            document.getElementById('resultKey').innerText = data.success ? "Key: " + data.key : "Error: " + data.error;
+        }
+
+        async function ofuscarLua() {
+            const code = document.getElementById('luaCode').value;
+            const res = await fetch('/api/obfuscate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: code })
+            });
+            const data = await res.json();
+            document.getElementById('luaResult').value = data.success ? data.obfuscated : "Error al ofuscar";
+        }
+    </script>
+
+</body>
+</html>
