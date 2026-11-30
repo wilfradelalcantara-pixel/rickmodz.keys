@@ -11,9 +11,9 @@ app.use(express.static(__dirname));
 const DB_FILE = path.join(__dirname, 'keys.json');
 const PASSWORD = "rickmodz_admin_2024"; // CONTRASEÑA DE ADMIN
 
-// --- CONFIGURACIÓN DE BOTS ---
-const TELEGRAM_TOKEN = "9244136256:AAFWDNpZhoAbQYEGRxb4IsTVSmPRQYyXm5g"; 
-const DISCORD_TOKEN = "MTU0NjYxNTQ5NjQxNjQyODE3Mg.G5E3e1.qo9jxk5unJ6LKv5IncVvrabR-TR3aA-vKV25Vs"; 
+// --- SEGURIDAD: Los tokens se leen desde Render, no desde el código ---
+const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN || "";
+const DISCORD_TOKEN = process.env.DISCORD_TOKEN || "";
 
 // Inicializar Base de Datos
 function getDB() {
@@ -77,7 +77,7 @@ app.post('/api/obfuscate', (req, res) => {
 });
 
 // --- 5. BOT DE TELEGRAM ---
-if (TELEGRAM_TOKEN && TELEGRAM_TOKEN !== "TU_TOKEN_DE_TELEGRAM_AQUI") {
+if (TELEGRAM_TOKEN) {
     const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
     bot.onText(/\/(getkey|key)/, (msg) => {
         const chatId = msg.chat.id;
@@ -87,11 +87,11 @@ if (TELEGRAM_TOKEN && TELEGRAM_TOKEN !== "TU_TOKEN_DE_TELEGRAM_AQUI") {
         saveDB(db);
         bot.sendMessage(chatId, `¡Aquí tienes tu Key!\n\n\`${newKey}\`\n\nDurará 24 horas.`, { parse_mode: 'Markdown' });
     });
-    console.log("Bot de Telegram encendido.");
+    console.log("Bot de Telegram encendido de forma segura.");
 }
 
 // --- 6. BOT DE DISCORD ---
-if (DISCORD_TOKEN && DISCORD_TOKEN !== "TU_TOKEN_DE_DISCORD_AQUI") {
+if (DISCORD_TOKEN) {
     const discordClient = new Client({
         intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.DirectMessages],
         partials: [Partials.Channel]
@@ -103,23 +103,19 @@ if (DISCORD_TOKEN && DISCORD_TOKEN !== "TU_TOKEN_DE_DISCORD_AQUI") {
 
     discordClient.on('messageCreate', async (message) => {
         if (message.author.bot) return;
-        
-        // Detecta !getkey o /getkey
         if (message.content.toLowerCase() === '!getkey' || message.content.toLowerCase() === '/getkey') {
             const db = getDB();
             const newKey = generateRandomKey();
             db[newKey] = { hours: 24, created: Date.now(), used: false };
             saveDB(db);
-
             try {
                 await message.author.send(`¡Aquí tienes tu Key para Rick Modz!\n\`\`\`${newKey}\`\`\`\nDurará 24 horas.`);
                 message.reply("Te he enviado la Key por privado. Revisa tus DMs.");
             } catch (error) {
-                message.reply("No pude enviarte un mensaje privado. Por favor, activa tus DMs en este servidor.");
+                message.reply("No pude enviarte un mensaje privado. Por favor, activa tus DMs.");
             }
         }
     });
-
     discordClient.login(DISCORD_TOKEN);
 }
 
